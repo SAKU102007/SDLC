@@ -3,12 +3,14 @@
 ' SDD: представления 002-modules, 005-validation, 006-states, 011-class-model; ADR-001, ADR-002, ADR-003, ADR-005
 
 skinparam monochrome true
+skinparam linetype ortho
 skinparam shadowing false
 skinparam defaultFontName "DejaVu Sans"
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
-skinparam nodesep 20
-skinparam ranksep 30
+skinparam nodesep 75
+skinparam ranksep 65
+skinparam padding 6
 skinparam class {
   BackgroundColor white
   BorderColor black
@@ -140,7 +142,7 @@ ReportService --> "validator 1" ITemplateValidator
 ReportService --> "plagiarism 1" IPlagiarismService
 ReportService "1" *--> "stateMachine 1" IReportStateMachine
 ReportService --> "notifications 1" INotificationService
-ReportService --> "reports 1" IRepository : <<bind>> <T → Report, TId → Guid>
+ReportService --> "reports 1" IRepository : <<bind>>\n<T → Report, TId → Guid>
 ReportService ..> domain : <<use>>
 ReportService ..> ReportException : <<throw>>
 
@@ -153,18 +155,20 @@ IReportStateMachine <|.. ReportStateMachine
 
 PlagiarismService "1" *--> "engine 1" ShingleEngine
 PlagiarismService --> "shingles 1" IShingleRepository
-IRepository <|-- IShingleRepository : <<bind>> <T → ReportShingle, TId → long>
+IRepository <|-- IShingleRepository : <<bind>>\n<T → ReportShingle, TId → long>
 
 ReportException <|-- InvalidFormatException
 ReportException <|-- FileSizeLimitException
 ReportException <|-- InvalidStateTransitionException
 ReportException <|-- PlagiarismLockedException
 
-' Многоярусное выравнивание для компактного формата А3
-TemplateValidator -[hidden]-> ITextExtractor
-domain -[hidden]-> IRepository
-INotificationService -[hidden]-> IPlagiarismService
-ReportStateMachine -[hidden]-> ReportException
+' Выравнивание без пересечений
+ReportController -[hidden]right- ReportResultDto
+domain -[hidden]left- ITemplateValidator
+domain -[hidden]right- IRepository
+IRepository -[hidden]right- INotificationService
+INotificationService -[hidden]right- IPlagiarismService
+ReportStateMachine -[hidden]right- ReportException
 ShingleEngine -[hidden]right- IShingleRepository
 
 note bottom of PlagiarismService

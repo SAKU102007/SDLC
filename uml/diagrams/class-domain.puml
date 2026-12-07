@@ -4,12 +4,14 @@
 ' ADR-001, ADR-002, ADR-003, ADR-005
 
 skinparam monochrome true
+skinparam linetype ortho
 skinparam shadowing false
 skinparam defaultFontName "DejaVu Sans"
 skinparam BackgroundColor white
 skinparam classAttributeIconSize 0
-skinparam nodesep 28
-skinparam ranksep 40
+skinparam nodesep 85
+skinparam ranksep 75
+skinparam padding 6
 skinparam class {
   BackgroundColor white
   BorderColor black
@@ -185,15 +187,26 @@ PlagiarismMatch "0..*" --> "sourceReport 1" Report : источник
 Notification "0..*" --> "recipient 1" User : получатель
 Notification "0..*" --> "about 0..1" Report : касается
 
-User -[hidden]-> UserRole
+' Упорядочение: TemplateRule слева от Subject, IReportContent справа, перечисления по центру снизу
+TemplateRule -[hidden]right- Subject
+Subject -[hidden]right- LabWork
+LabWork -[hidden]right- Report
+Report -[hidden]right- IReportContent
+
+Subject -[hidden]down- User
+Report -[hidden]down- Notification
+IReportContent -[hidden]down- ReportVersion
+
+PlagiarismMatch -[hidden]right- ValidationResult
+ValidationResult -[hidden]right- ReportShingle
+
+Notification -[hidden]down- StatusCategory
 UserRole -[hidden]right- FileFormat
 FileFormat -[hidden]right- StatusCategory
 StatusCategory -[hidden]right- ReportStatus
 ReportStatus -[hidden]right- NotificationKind
-Subject -[hidden]right- Report
-Report -[hidden]right- Notification
 
-note bottom of Report
+note bottom of Notification
   Переходы ReportStatus контролирует ReportStateMachine (ADR-003).
   Порог PlagiarismMatch ≥ 30.0 % переводит Report в PlagiarismRejected (CON-03).
 end note
