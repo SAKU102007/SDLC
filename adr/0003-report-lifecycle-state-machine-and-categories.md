@@ -49,3 +49,4 @@ decision-makers: "Сакута А.А. (Архитектор), Напарник (
 ## Дополнительная информация
 
 * Формальная модель переходов между четырьмя категориями статусов и ортогональным модификатором просрочки `Overdue` отражена на диаграмме состояний `uml/diagrams/state-report.puml`, а блокировка недопустимых переходов при рецензировании — на диаграммах `uml/diagrams/activity-review-overdue.puml` и `uml/diagrams/sequence-review.puml` (ЛР5).
+* Перечисления `StatusCategory` и `ReportStatus`, а также классы `IReportStateMachine`, `ReportStateMachine` и исключение `InvalidStateTransitionException` зафиксированы на диаграммах классов `uml/diagrams/class-domain.puml` и `uml/diagrams/class-validation.puml` (ЛР6).

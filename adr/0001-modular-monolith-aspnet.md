@@ -45,3 +45,4 @@ decision-makers: "Сакута А.А. (Архитектор), Напарник (
 ## Дополнительная информация
 
 * Поведенческое взаимодействие изолированных модулей системы (`ReportController`, `ReportService`, `ValidationService`, `PlagiarismService`, `ReviewService`, `NotificationService`) в рамках монолита отражено на диаграммах последовательности `uml/diagrams/sequence-upload-validate.puml` и `uml/diagrams/sequence-review.puml` (ЛР5).
+* Статическая композиция изолированных сборок и ациклический граф модулей зафиксированы на диаграммах `uml/diagrams/components.puml`, `uml/diagrams/class-validation.puml` и `uml/diagrams/deployment.puml` (ЛР6).

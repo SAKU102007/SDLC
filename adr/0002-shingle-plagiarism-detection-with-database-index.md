@@ -45,3 +45,4 @@ decision-makers: "Сакута А.А. (Архитектор), Напарник (
 ## Дополнительная информация
 
 * Логика проверки глобального индекса шинглов (`k = 4`), параллельное вычисление и поиск по GIN-индексу, а также срабатывание порога `>= 30.0 %` с вызовом `NotificationService` отражены в диаграммах `uml/diagrams/activity-upload-check.puml` и `uml/diagrams/sequence-upload-validate.puml` (ЛР5).
+* Статическая структура сервиса `PlagiarismService`, движка `ShingleEngine`, сущности `ReportShingle` с GIN-индексом и репозитория `IShingleRepository` описана в `uml/diagrams/class-domain.puml` и `uml/diagrams/class-validation.puml` (ЛР6).
