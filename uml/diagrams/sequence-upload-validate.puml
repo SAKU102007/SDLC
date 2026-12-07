@@ -1,0 +1,112 @@
+@startuml sequence-upload-validate
+' Диаграмма последовательности «Загрузка отчёта, валидация структуры и антиплагиат» (рисунок Д.1 отчёта ЛР5, А3)
+' Прецеденты UC-05…UC-10; REQ-FUNC-002..008, 015, 016; REQ-PERF-002, 003; ADR-002, ADR-003
+
+!pragma teoz true
+skinparam monochrome true
+skinparam shadowing false
+skinparam style strictuml
+skinparam defaultFontName "DejaVu Sans"
+skinparam BackgroundColor white
+skinparam participantPadding 28
+hide footbox
+autonumber
+title sd Загрузка отчёта, валидация структуры и глобальный антиплагиат (UC-05…UC-10)
+
+actor "Студент" as St
+boundary ":BrowserView" as UI
+control ":ReportController" as C <<controller>>
+control ":ReportService" as RS <<service>>
+entity ":ReportVersion" as RV <<entity>>
+control "  :ValidationService  " as VS <<service>>
+control ":PlagiarismService" as PS <<service>>
+database "PostgreSQL" as DB
+control ":NotificationService" as NS <<service>>
+
+St -> UI : выбрать файл и нажать «Загрузить»
+activate UI
+UI -> C : POST /Report/Upload/{labId} (multipart)
+activate C
+C -> C : проверить JWT-сессию, CSRF и лимит ≤ 10 МБ
+C -> RS : uploadAndValidate(studentId, labId, file)
+activate RS
+
+RS -> DB : BEGIN; SELECT report, labWork FOR UPDATE
+activate DB
+DB --> RS : report, labWork
+deactivate DB
+
+create entity RV
+RS --> RV : <<create>> новая версия (v + 1, deadline check)
+RS -> DB : INSERT ReportVersion; UPDATE Status = Validating
+activate DB
+DB --> RS : versionId
+deactivate DB
+
+{startVal} RS -> VS : validateStructure(filePath, format)
+activate VS
+VS -> VS : извлечь текст (OpenXml / PdfPig) и проверить 5 разделов
+{endVal} VS --> RS : Result
+deactivate VS
+{startVal} <-> {endVal} : {≤ 5 с}
+
+alt Отсутствуют обязательные разделы
+  RS -> DB : UPDATE Status = StructureRejected; INSERT ValidationResult; COMMIT
+  activate DB
+  DB --> RS : ok
+  deactivate DB
+  RS --> C : ValidationFailedResult(missingSections)
+  C --> UI : 200 OK (чек-лист замечаний)
+  UI --> St : показать «Требует доработки по шаблону»
+else Структура корректна
+  {startPlag} RS -> PS : checkGlobalPlagiarism(versionId, text)
+  activate PS
+  PS -> PS : сгенерировать 4-словные шинглы (k=4)
+  PS -> DB : SELECT пересечения по GIN-индексу ReportShingles
+  activate DB
+  DB --> PS : matches (sourceReportIds)
+  deactivate DB
+  {endPlag} PS --> RS : Summary(maxPercent, sources)
+  deactivate PS
+  {startPlag} <-> {endPlag} : {≤ 15 с}
+
+  alt maxPercent ≥ 30.0 %
+    RS -> DB : UPDATE Status = PlagiarismRejected; INSERT PlagiarismMatch
+    activate DB
+    DB --> RS : ok
+    deactivate DB
+    RS ->> NS : notifyTeacher(teacherId, student, lab, maxPercent, sources)
+    activate NS
+    ref over NS : Уведомление (UC-09)
+    deactivate NS
+    RS -> DB : COMMIT
+    activate DB
+    DB --> RS : ok
+    deactivate DB
+    RS --> C : PlagiarismRejectedResult(maxPercent)
+    C --> UI : 200 OK (отчёт отклонён и заблокирован)
+    UI --> St : показать «Плагиат ≥ 30 %»
+  else maxPercent < 30.0 %
+    RS -> DB : INSERT ReportShingles; UPDATE Status = UnderReview; COMMIT
+    activate DB
+    DB --> RS : ok
+    deactivate DB
+    RS --> C : AcceptedForReviewResult(maxPercent)
+    deactivate RS
+    C --> UI : 302 Redirect -> /Report/Results/{reportId}
+    deactivate C
+    UI --> St : показать «Принято на рецензирование»
+    deactivate UI
+  end
+end
+
+destroy St
+destroy UI
+destroy C
+destroy RS
+destroy RV
+destroy VS
+destroy PS
+destroy DB
+destroy NS
+@enduml

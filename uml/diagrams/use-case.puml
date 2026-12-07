@@ -1,0 +1,102 @@
+@startuml use-case
+' Диаграмма вариантов использования LabReportValidator 1.0 (рисунок Б.1 отчёта ЛР5)
+' Описания актёров и прецедентов — uml/use-cases.md
+' SDD: представление 009-use-cases; ADR-004
+
+left to right direction
+skinparam monochrome true
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam BackgroundColor white
+skinparam padding 8
+skinparam nodesep 42
+skinparam ranksep 95
+skinparam usecase {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam actor {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam note {
+  BackgroundColor white
+  BorderColor black
+}
+
+actor "Пользователь" as User
+actor "Студент" as Student
+actor "Администратор" as Admin
+actor "Время\n(планировщик)" as Timer <<time>>
+
+User <|-- Student
+User <|-- Admin
+
+rectangle "LabReportValidator" {
+  usecase "UC-01 Зарегистрироваться" as UC01
+  usecase "UC-02 Войти в систему" as UC02
+
+  usecase "UC-03 Просмотреть список\nлабораторных работ\n--\nextension points:\nфильтрация" as UC03
+  usecase "UC-04 Отфильтровать работы\nи отчёты" as UC04
+
+  usecase "UC-05 Загрузить отчёт\n--\nextension points:\nповторная отправка" as UC05
+  usecase "UC-10 Сохранить новую версию\nотчёта" as UC10
+  usecase "UC-06 Извлечь текст и проверить\nструктуру по шаблону" as UC06
+  usecase "UC-07 Выполнить глобальный\nантиплагиат\n--\nextension points:\nпорог ≥ 30 %" as UC07
+  usecase "UC-08 Обновить статус отчёта\nпо конечному автомату" as UC08
+  usecase "UC-09 Уведомить преподавателя\nо плагиате" as UC09
+  usecase "UC-11 Просмотреть результаты\nпроверки и историю версий" as UC11
+
+  together {
+    usecase "UC-12 Просмотреть панель\nпреподавателя и статистику\n--\nextension points:\nфильтрация" as UC12
+    usecase "UC-13 Создать или изменить\nлабораторную работу" as UC13
+    usecase "UC-14 Проверить отчёт\nи выставить оценку" as UC14
+    usecase "UC-15 Просмотреть уведомления\nо плагиате" as UC15
+  }
+
+  usecase "UC-16 Управлять пользователями\nи дисциплинами" as UC16
+  usecase "UC-17 Настроить шаблон\nобязательных разделов" as UC17
+  usecase "UC-18 Зафиксировать просрочку\nдедлайна (Overdue)" as UC18
+}
+
+actor "Преподаватель" as Teacher
+User <|-- Teacher
+
+' Левые актёры
+User --> UC01
+User --> UC02
+
+Student --> UC03
+Student --> UC05
+Student --> UC11
+
+Admin --> UC16
+Admin --> UC17
+
+Timer --> UC18
+
+' Включения и расширения
+UC03 <.. UC04 : <<extend>>
+UC04 ..> UC12 : "     <<extend>>"
+
+UC05 <.. UC10 : <<extend>>
+UC05 ..> UC06 : "   <<include>>"
+UC05 ..> UC07 : "   <<include>>"
+UC05 ..> UC08 : "   <<include>>"
+
+UC07 <.. UC09 : <<extend>>
+UC08 <.. UC14 : <<include>>
+
+' Правый актёр -> прецеденты Преподавателя
+UC12 <-- Teacher
+UC13 <-- Teacher
+UC14 <-- Teacher
+UC15 <-- Teacher
+
+note "condition (UC-09 → UC-07):\nMatchPercentage ≥ 30.0 %\n(CON-03, REQ-FUNC-008)" as N1
+UC09 .. N1
+
+note "condition (UC-10 → UC-05):\nу студента уже есть\nотчёт по данной ЛР (REQ-FUNC-003)" as N2
+UC10 .. N2
+@enduml

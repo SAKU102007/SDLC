@@ -40,3 +40,8 @@ decision-makers: "Сакута А.А. (Архитектор), Напарник (
 ## Итоговое решение
 
 Принят **Вариант 3: Модульный серверный монолит на ASP.NET Core 8 MVC**. Архитектура разделяется на изолированные логические сборки (Web, Core/Business Logic, DataAccess), что гарантирует слабую связанность и тестируемость модулей.
+
+
+## Дополнительная информация
+
+* Поведенческое взаимодействие изолированных модулей системы (`ReportController`, `ReportService`, `ValidationService`, `PlagiarismService`, `ReviewService`, `NotificationService`) в рамках монолита отражено на диаграммах последовательности `uml/diagrams/sequence-upload-validate.puml` и `uml/diagrams/sequence-review.puml` (ЛР5).

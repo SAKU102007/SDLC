@@ -1,1 +1,10 @@
 .DS_Store
+bin/
+obj/
+.vs/
+.idea/
+TestResults/
+*.user
+*.suo
+*.db
+logs/

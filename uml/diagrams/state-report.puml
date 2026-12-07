@@ -1,0 +1,76 @@
+@startuml state-report
+' Диаграмма состояний отчёта (рисунок Г.1 отчёта ЛР5)
+' SDD: представление 006-states; REQ-FUNC-005..008, 016; ADR-003
+
+skinparam monochrome true
+skinparam linetype ortho
+skinparam shadowing false
+skinparam style strictuml
+skinparam defaultFontName "DejaVu Sans"
+skinparam BackgroundColor white
+skinparam nodesep 95
+skinparam ranksep 90
+skinparam padding 10
+skinparam state {
+  BackgroundColor white
+  BorderColor black
+}
+skinparam note {
+  BackgroundColor white
+  BorderColor black
+}
+
+mainframe stm Report [жизненный цикл отчёта и 4 категории статусов]
+
+state "Жизненный цикл отчёта (Report)" as Lifecycle {
+  [*] --> Обработка : uploadFile() /\nсоздать ReportVersion
+
+  state "Категория «Обработка»" as Обработка {
+    [*] --> Uploaded : entry /\nсохранить файл на диск
+    Uploaded ---> Validating : startPipeline()
+    state Validating : do / OpenXML/PdfPig + шинглы (k=4)
+  }
+
+  state "Категория «Шаблон»" as Шаблон {
+    state StructureRejected : entry / сохранить\nMissingSections и замечания
+  }
+
+  state "Категория «Антиплагиат»" as Антиплагиат {
+    state PlagiarismRejected : entry / блокировать повторную отправку;\nуведомить преподавателя (UC-09)
+  }
+
+  state "Категория «Рецензирование»" as Рецензирование {
+    [*] --> UnderReview
+    state UnderReview : do / ожидание проверки преподавателем
+    state RevisionRequired : entry / сохранить\nзамечания преподавателя
+    state Accepted : do / зачтено,\nожидание выставления балла
+    state Graded : entry / зафиксировать\nитоговую оценку
+
+    UnderReview ---> RevisionRequired : requestRevision(remarks)\n[преподаватель]
+    UnderReview ---> Accepted : accept()\n[преподаватель]
+    UnderReview ---> Graded : grade(mark)\n[преподаватель]
+    Accepted ---> Graded : grade(mark)\n[преподаватель]
+  }
+
+  Validating ---> StructureRejected : validationDone()\n[missingSections > 0]
+  Validating ---> PlagiarismRejected : plagiarismChecked()\n[matchPercent ≥ 30.0 %]
+  Validating ---> UnderReview : plagiarismChecked()\n[missing = 0 ∧ match < 30.0 %]
+
+  StructureRejected ---> Validating : uploadNewVersion()\n[формат и размер корректны]
+  RevisionRequired ---> Validating : uploadNewVersion()\n[формат и размер корректны]
+  PlagiarismRejected ---> RevisionRequired : unlockByTeacher()\n[преподаватель]
+
+  Graded --> [*]
+  --
+  [*] --> OnTime : createReport()
+  state OnTime : entry / IsOverdue = false
+  state Overdue : entry / IsOverdue = true
+  OnTime ---> Overdue : when(now > LabWork.Deadline)\n[статус ≠ Accepted, Graded]
+}
+
+note bottom of Lifecycle
+  Модификатор Overdue моделируется ортогональным регионом:
+  просрочка дедлайна фиксируется независимо от категории статуса (REQ-FUNC-016, ADR-003).
+  Недопустимые переходы (например, StructureRejected → Graded) блокируются ReportStateMachine.
+end note
+@enduml
