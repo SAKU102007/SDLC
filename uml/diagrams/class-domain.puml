@@ -190,6 +190,7 @@ UserRole -[hidden]right- FileFormat
 FileFormat -[hidden]right- StatusCategory
 StatusCategory -[hidden]right- ReportStatus
 ReportStatus -[hidden]right- NotificationKind
+Subject -[hidden]right- Report
 Report -[hidden]right- Notification
 
 note bottom of Report
